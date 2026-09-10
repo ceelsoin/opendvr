@@ -3,11 +3,19 @@ services:
     image: bluenviron/mediamtx:latest
     container_name: ipcam-mediamtx
     restart: always
+    environment:
+      # MediaMTX runs inside Docker and otherwise advertises only its private
+      # container IP as an ICE candidate. Set this to the server's LAN IP or
+      # DNS name for viewing from other devices; localhost keeps local dev
+      # working out of the box. Multiple values can be comma-separated.
+      MTX_WEBRTCADDITIONALHOSTS: ${WEBRTC_ADDITIONAL_HOSTS:-127.0.0.1}
     ports:
       - "8554:8554" # RTSP (útil para testar com VLC/ffplay diretamente)
-      - "8889:8889" # WebRTC
-      # A porta 8888 (HLS) NÃO é publicada: o frontend acessa o HLS através
-      # do proxy /hls do backend (ver backend/src/app.ts), não diretamente.
+      - "8189:8189/udp" # WebRTC media (RTP/RTCP over ICE/UDP)
+      # As portas 8889 (WHEP) e 8888 (HLS) NÃO são publicadas: o frontend
+      # acessa ambas através dos proxies autenticados /webrtc e /hls do
+      # backend. Somente a mídia ICE/UDP acima precisa chegar diretamente
+      # ao MediaMTX.
       # As portas 9997 (Control API) e 9996 (Playback API) também NÃO são
       # publicadas para o host/LAN de propósito: são de administração e
       # ficam acessíveis apenas dentro da rede interna do Docker (usadas
@@ -68,6 +76,7 @@ services:
       MEDIAMTX_API_URL: http://mediamtx:9997
       MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
       MEDIAMTX_HLS_URL: http://mediamtx:8888
+      MEDIAMTX_WEBRTC_URL: http://mediamtx:8889
       MEDIAMTX_PLAYBACK_URL: http://mediamtx:9996
       # Hostname MediaMTX uses to reach this backend's VLC RTSP compatibility
       # relay processes (see backend/src/media/vlcRelay.ts) - the service

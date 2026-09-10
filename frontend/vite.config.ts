@@ -23,6 +23,10 @@ export default defineConfig(({ command }) => ({
         target: 'http://localhost:4000',
         changeOrigin: true,
       },
+      '/webrtc': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
     },
   },
 }))

@@ -16,8 +16,9 @@
 | `4000` | backend | ✅ | HTTP API + web UI (`/web`) + WS. |
 | `9500-9510` | backend | ✅ | VLC RTSP-compatibility relay processes — only needs to be reachable by MediaMTX internally; published mainly so you can manually test a relay URL directly (e.g. open `rtsp://localhost:9500/relay` in VLC). |
 | `8554` | mediamtx | ✅ | RTSP — handy for testing a camera's feed directly with VLC/ffplay. |
-| `8889` | mediamtx | ✅ | WebRTC (not consumed by the frontend player yet). |
 | `8888` (HLS) | mediamtx | ❌ | Deliberately **not** published — the frontend only ever talks to the backend's `/hls` reverse proxy. |
+| `8889` (WHEP signaling) | mediamtx | ❌ | Internal only; the frontend uses the backend's authenticated `/webrtc` proxy. |
+| `8189/udp` (WebRTC media) | mediamtx | ✅ | Direct encrypted ICE/UDP media. Set `WEBRTC_ADDITIONAL_HOSTS` to the server's LAN IP/hostname. |
 | `9997` (Control API) | mediamtx | ❌ | Administrative; internal Docker network only. **Do not publish this.** |
 | `9996` (Playback API) | mediamtx | ❌ | Administrative; internal Docker network only. **Do not publish this.** |
 

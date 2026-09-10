@@ -11,7 +11,7 @@ import {
 } from "../../api/cameras";
 import { useStreamSettings } from "../../api/streamSettings";
 import type { Camera } from "../../api/types";
-import { HlsPlayer } from "../player/HlsPlayer";
+import { LivePlayer } from "../player/LivePlayer";
 import { useCameraEventStore } from "../../store/cameraEventStore";
 import { usePtzTargetStore } from "../../store/ptzTargetStore";
 import { useToastStore } from "../../store/toastStore";
@@ -68,10 +68,8 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
   // action with only a toast and no visibility into what's happening.
   const [showRestartLog, setShowRestartLog] = useState(false);
   const [showTestLog, setShowTestLog] = useState(false);
-  // Bumped to force the HlsPlayer below to fully unmount/remount (via its
-  // `key`), tearing down and recreating the hls.js instance - the "refresh"
-  // action asked for by users when the player gets stuck without the whole
-  // page needing a reload.
+  // Bumped to force the live player below to fully unmount/remount, starting
+  // a fresh WebRTC session (and resetting its automatic HLS fallback).
   const [reloadKey, setReloadKey] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -98,7 +96,7 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
     streamSettings?.preferSubStreamInGrid &&
     Boolean(camera.subStreamWidth) &&
     camera.rtspCompatMode !== "vlc-relay";
-  const hlsPathName = usesSubStream ? `${camera.id}_sub` : camera.id;
+  const streamPathName = usesSubStream ? `${camera.id}_sub` : camera.id;
 
   // Always polled (not just when the "diagnóstico" panel is open) so the
   // status dot reflects real RTSP readiness, not just camera.status. Not
@@ -286,7 +284,7 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
             {!camera.enabled ? t("cameras.statusDisabledTitle") : t("cameras.statusOfflineTitle")}
           </div>
         ) : (
-          <HlsPlayer key={reloadKey} src={`/hls/${hlsPathName}/index.m3u8`} className="h-full w-full" />
+          <LivePlayer key={reloadKey} pathName={streamPathName} className="h-full w-full" />
         )}
         {!showOffline && camera.recordingMode === "continuous" && (
           <div className="absolute right-2 top-2 flex items-center gap-1.5 rounded bg-black/60 px-2 py-1 text-xs font-medium text-red-400">

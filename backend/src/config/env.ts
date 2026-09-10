@@ -85,6 +85,10 @@ export const env = {
   mediamtxApiUrl: process.env.MEDIAMTX_API_URL ?? "http://127.0.0.1:9997",
   mediamtxRtspUrl: process.env.MEDIAMTX_RTSP_URL ?? "rtsp://127.0.0.1:8554",
   mediamtxHlsUrl: process.env.MEDIAMTX_HLS_URL ?? "http://127.0.0.1:8888",
+  // WHEP signaling endpoint. The browser reaches this through the
+  // authenticated /webrtc reverse proxy; the actual media remains a direct
+  // WebRTC peer connection to MediaMTX's UDP listener.
+  mediamtxWebRtcUrl: process.env.MEDIAMTX_WEBRTC_URL ?? "http://127.0.0.1:8889",
   mediamtxPlaybackUrl: process.env.MEDIAMTX_PLAYBACK_URL ?? "http://127.0.0.1:9996",
 
   vlcPath: process.env.VLC_PATH ?? "cvlc",

@@ -21,6 +21,7 @@ The backend reads env vars via [backend/src/config/env.ts](../backend/src/config
 | `MEDIAMTX_API_URL` | `http://127.0.0.1:9997` | MediaMTX's Control API (path registration). In Docker, this is `http://mediamtx:9997` (internal network only — **never publish this port to the host/LAN**). |
 | `MEDIAMTX_RTSP_URL` | `rtsp://127.0.0.1:8554` | MediaMTX's RTSP listener (used to build the URL for VLC-relay-sourced paths). |
 | `MEDIAMTX_HLS_URL` | `http://127.0.0.1:8888` | MediaMTX's HLS server, reverse-proxied by the backend at `/hls`. |
+| `MEDIAMTX_WEBRTC_URL` | `http://127.0.0.1:8889` | MediaMTX's WHEP signaling server, reverse-proxied by the backend at `/webrtc`. Media packets use ICE/UDP directly. |
 | `MEDIAMTX_PLAYBACK_URL` | `http://127.0.0.1:9996` | MediaMTX's Playback API (recording listing + segment download), reverse-proxied at `/recordings`. |
 | `VLC_PATH` | `cvlc` | Headless VLC binary used for the RTSP compatibility relay. |
 | `VLC_RELAY_HOST` | `backend` | Hostname MediaMTX uses to reach this backend's VLC relay processes — the docker-compose service name in production. |
@@ -102,11 +103,12 @@ To fix this **without** a separate reverse proxy, the backend can serve a second
 
 ## docker-compose environment
 
-[docker-compose.yml](../docker-compose.yml) sets all of the above for you with sensible container-network values, and additionally reads two variables **from your shell/`.env` at the repo root** (not required, both optional):
+[docker-compose.yml](../docker-compose.yml) sets all of the above for you with sensible container-network values, and additionally reads deployment overrides **from your shell/`.env` at the repo root**:
 
 | Variable | Purpose |
 |---|---|
-| `JWT_SECRET` | Passed through to the backend container; same caveat as above (unused today). |
+| `WEBRTC_ADDITIONAL_HOSTS` | Server LAN IP or DNS hostname advertised to WebRTC clients (for example `192.168.1.50`). Defaults to `127.0.0.1`; multiple values can be comma-separated. |
+| `JWT_SECRET` | Passed through to the backend container; same caveat as above. |
 | `DISCORD_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GENERIC_WEBHOOK_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `EMAIL_FROM`, `EMAIL_TO`, `PUBLIC_BASE_URL` | Passed through if set, to enable notifications in the containerized deployment (all optional, same as above). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Passed through if set, to pin push notifications' VAPID identity across deployments (all optional - auto-generated and persisted otherwise, same as above). |
 | `VISION_YOLO_MODEL_PATH`, `VISION_FACE_DETECT_MODEL_PATH`, `VISION_FACE_RECOGNIZE_MODEL_PATH` | Optional overrides for the AI model file paths (see [AI computer vision](#ai-computer-vision-object-detection-face-recognition-auto-captioning) above) - defaults already resolve inside the mounted `./app-data/models` volume, so usually left unset. |
@@ -136,4 +138,4 @@ The frontend has no runtime environment variables. The only environment-dependen
 - `vite build` → `base: '/web/'` (matches how the backend serves it in production).
 - `vite dev` → `base: '/'`.
 
-In dev, Vite proxies `/api`, `/socket.io`, and `/hls` to `http://localhost:4000` (see that file). Note: **`/recordings` and `/snapshots` are not proxied in dev** — see [Troubleshooting](./troubleshooting.md#known-limitations) if you need timeline playback or snapshots while running the frontend dev server separately from the backend.
+In dev, Vite proxies `/api`, `/socket.io`, `/webrtc`, and `/hls` to `http://localhost:4000` (see that file). Note: **`/recordings` and `/snapshots` are not proxied in dev** — see [Troubleshooting](./troubleshooting.md#known-limitations) if you need timeline playback or snapshots while running the frontend dev server separately from the backend.

@@ -17,7 +17,18 @@ const webDir = path.join(__dirname, "web");
 export function createApp() {
   const app = express();
 
-  app.use(cors());
+  const corsMiddleware = cors();
+  app.use((req, res, next) => {
+    // A WHEP client deliberately sends OPTIONS to discover ICE servers.
+    // cors() otherwise treats every OPTIONS request as a preflight and ends
+    // it before MediaMTX can return its Link headers. WHEP is same-origin in
+    // this app, so it does not need the generic CORS middleware.
+    if (req.path.startsWith("/webrtc")) {
+      next();
+      return;
+    }
+    corsMiddleware(req, res, next);
+  });
   app.use(express.json());
   app.use(pinoHttp({ logger }));
 
@@ -26,6 +37,34 @@ export function createApp() {
   app.use(requireAuth);
 
   app.use("/api", apiRouter);
+
+  // Proxies only WebRTC's HTTP/WHEP signaling through the authenticated app
+  // origin. Once negotiation completes, encrypted RTP media flows directly
+  // between the browser and MediaMTX over UDP :8189, so video bytes do not
+  // pass through Express. WHEP returns a session URL in Location; keep that
+  // URL under this proxy as well so the browser can close the session.
+  app.use(
+    "/webrtc",
+    createProxyMiddleware({
+      target: env.mediamtxWebRtcUrl,
+      changeOrigin: true,
+      pathRewrite: { "^/webrtc": "" },
+      on: {
+        proxyRes: (proxyRes) => {
+          const location = proxyRes.headers.location;
+          if (typeof location !== "string") return;
+
+          try {
+            const parsed = new URL(location, env.mediamtxWebRtcUrl);
+            proxyRes.headers.location = `/webrtc${parsed.pathname}${parsed.search}`;
+          } catch {
+            // An invalid Location will be reported by the WHEP client. Do not
+            // turn an otherwise valid proxy response into a backend 500.
+          }
+        },
+      },
+    })
+  );
 
   // Reverse-proxies MediaMTX's HLS output so the browser only ever talks to
   // this server (same origin as /api and /web, no extra ports/CORS to deal

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { HlsPlayer } from "../player/HlsPlayer";
+import { LivePlayer } from "../player/LivePlayer";
 import { useToastStore } from "../../store/toastStore";
 import type { PublicGridCamera } from "../../api/types";
 
@@ -17,10 +17,8 @@ export function PublicCameraTile({ camera }: { camera: PublicGridCamera }) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  // Bumped to force HlsPlayer to fully unmount/remount (via its `key`),
-  // tearing down and recreating the hls.js instance - same "refresh" action
-  // as CameraTile, needed here since a stuck/dropped stream otherwise has
-  // no recovery short of reloading the whole page.
+  // Bumped to force a fresh WebRTC attempt (with automatic HLS fallback),
+  // matching the authenticated camera tile's refresh action.
   const [reloadKey, setReloadKey] = useState(0);
 
   const handleRefreshPlayer = () => setReloadKey((k) => k + 1);
@@ -33,9 +31,9 @@ export function PublicCameraTile({ camera }: { camera: PublicGridCamera }) {
   return (
     <div className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
       <div ref={containerRef} className="group relative aspect-video bg-black">
-        <HlsPlayer
+        <LivePlayer
           key={reloadKey}
-          src={`/hls/${camera.hasSubStream ? `${camera.id}_sub` : camera.id}/index.m3u8`}
+          pathName={camera.hasSubStream ? `${camera.id}_sub` : camera.id}
           className="h-full w-full"
         />
         <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">

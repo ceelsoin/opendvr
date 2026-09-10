@@ -18,6 +18,10 @@ const HLS_CAMERA_PATH_RE = /^\/hls\/([^/]+?)(?:_sub)?\//;
 // own `grid_<id>` MediaMTX path - distinct from HLS_CAMERA_PATH_RE above,
 // which only ever matches actual camera ids.
 const HLS_GRID_BROADCAST_PATH_RE = /^\/hls\/grid_([^/]+)\//;
+// WHEP uses OPTIONS + POST on the endpoint and DELETE (or PATCH, when
+// trickle ICE is used) on a child session URL. Keep anonymous access scoped
+// to cameras that already belong to an explicitly public grid.
+const WEBRTC_CAMERA_PATH_RE = /^\/webrtc\/([^/]+?)(?:_sub)?\/whep(?:\/|$)/;
 
 /**
  * Lets an anonymous viewer through for a grid marked `isPublic` (see
@@ -26,28 +30,33 @@ const HLS_GRID_BROADCAST_PATH_RE = /^\/hls\/grid_([^/]+)\//;
  * recordings, etc.) still requires a session.
  */
 function isPublicGridRequest(req: Request): boolean {
-  if (req.method !== "GET") return false;
+  if (req.method === "GET") {
+    const gridMatch = PUBLIC_GRID_PATH_RE.exec(req.path);
+    if (gridMatch) {
+      return getGridById(gridMatch[1])?.isPublic ?? false;
+    }
 
-  const gridMatch = PUBLIC_GRID_PATH_RE.exec(req.path);
-  if (gridMatch) {
-    return getGridById(gridMatch[1])?.isPublic ?? false;
+    // Checked before HLS_CAMERA_PATH_RE - grid broadcast paths are prefixed
+    // `grid_`, which would otherwise also match that pattern (and always
+    // fail its camera-id lookup) since both target `/hls/<segment>/...`.
+    const broadcastMatch = HLS_GRID_BROADCAST_PATH_RE.exec(req.path);
+    if (broadcastMatch) {
+      // Enabling broadcast mode IS the explicit consent to expose this one
+      // stream without a session - independent of the grid's own `isPublic`
+      // (interactive page) setting, since there's no other way to
+      // authenticate a TV/VLC/Orange Pi pointed at a bare HLS URL.
+      return isGridBroadcastEnabled(broadcastMatch[1]);
+    }
+
+    const hlsMatch = HLS_CAMERA_PATH_RE.exec(req.path);
+    if (hlsMatch) {
+      return isCameraInPublicGrid(hlsMatch[1]);
+    }
   }
 
-  // Checked before HLS_CAMERA_PATH_RE - grid broadcast paths are prefixed
-  // `grid_`, which would otherwise also match that pattern (and always
-  // fail its camera-id lookup) since both target `/hls/<segment>/...`.
-  const broadcastMatch = HLS_GRID_BROADCAST_PATH_RE.exec(req.path);
-  if (broadcastMatch) {
-    // Enabling broadcast mode IS the explicit consent to expose this one
-    // stream without a session - independent of the grid's own `isPublic`
-    // (interactive page) setting, since there's no other way to
-    // authenticate a TV/VLC/Orange Pi pointed at a bare HLS URL.
-    return isGridBroadcastEnabled(broadcastMatch[1]);
-  }
-
-  const hlsMatch = HLS_CAMERA_PATH_RE.exec(req.path);
-  if (hlsMatch) {
-    return isCameraInPublicGrid(hlsMatch[1]);
+  if (["OPTIONS", "POST", "PATCH", "DELETE"].includes(req.method)) {
+    const webrtcMatch = WEBRTC_CAMERA_PATH_RE.exec(req.path);
+    if (webrtcMatch) return isCameraInPublicGrid(webrtcMatch[1]);
   }
 
   return false;

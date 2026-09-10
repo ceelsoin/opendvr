@@ -2,7 +2,7 @@
 
 Base URL: `http://<host>:4000/api` (or `/api` relative to wherever the frontend is served, since it's always proxied/same-origin).
 
-**Authentication: session cookie required**, except `GET /api/health` and the `/api/auth/*` endpoints themselves (see below). Sign in via `POST /api/auth/login` (or `POST /api/auth/setup` on first run) - the response sets an `httpOnly` session cookie, sent automatically by the browser on subsequent requests. Sessions expire after 1h (`JWT_EXPIRES_IN`, see [Configuration](./configuration.md)); an expired/missing session gets `401 { "error": "Unauthorized" }`. This also covers the `/hls`, `/recordings`, and `/snapshots` proxies, and the WebSocket connection.
+**Authentication: session cookie required**, except `GET /api/health` and the `/api/auth/*` endpoints themselves (see below). Sign in via `POST /api/auth/login` (or `POST /api/auth/setup` on first run) - the response sets an `httpOnly` session cookie, sent automatically by the browser on subsequent requests. Sessions expire after 1h (`JWT_EXPIRES_IN`, see [Configuration](./configuration.md)); an expired/missing session gets `401 { "error": "Unauthorized" }`. This also covers the `/webrtc`, `/hls`, `/recordings`, and `/snapshots` proxies, and the WebSocket connection.
 
 All request bodies are validated with [zod](https://zod.dev); invalid payloads return `400` with `{ error, details }` (`details` is zod's `flatten()` output).
 
@@ -53,6 +53,7 @@ Response:
   "readerCount": 1,
   "bytesReceived": 12345678,
   "hlsUrl": "/hls/<id>/index.m3u8",
+  "webrtcUrl": "/webrtc/<id>/whep",
   "relayUrl": null          // VLC relay RTSP URL, only if rtspCompatMode === "vlc-relay"
 }
 ```
@@ -347,6 +348,7 @@ Body: `{ "cameraId"?: string }`. Deletes recorded video files from disk for one 
 | Route | Purpose |
 |---|---|
 | `GET /hls/:cameraId/index.m3u8` (+ segments) | Reverse-proxied to MediaMTX's HLS server. Rewrites MediaMTX's cookie-check redirect `Location` header to keep the `/hls` prefix. |
+| `OPTIONS/POST /webrtc/:cameraId/whep` (+ WHEP session requests) | Reverse-proxied WHEP signaling. Encrypted media flows directly between MediaMTX and the browser over ICE/UDP. |
 | `GET /recordings/get?path=&start=&duration=` | Reverse-proxied to MediaMTX's Playback server (used by the `url` field returned from `/api/recordings/:cameraId`). |
 | `GET /snapshots/:cameraId/:eventId.jpg` | Static files — event snapshots captured by the ONVIF event listener. |
 | `GET /web/*` | The built frontend SPA (production only — only exists after `npm run build`; falls back to `index.html` for client-side routes). |

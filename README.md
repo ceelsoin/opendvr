@@ -33,7 +33,7 @@
 ## Full feature list
 
 - **Camera management**: ONVIF LAN discovery + active network scan, per-camera source type (ONVIF/RTSP/RTMP/HLS/SRT/MJPEG-HTTP/web page), video rotation, forced H.264 transcode + resolution downscale, stream diagnostics, enable/disable, restart/reprovision, delete.
-- **Live streaming**: HLS playback via `hls.js`, always proxied through the backend (no direct browser↔MediaMTX traffic), per-tile fullscreen/refresh/context menu, "fit all on screen" grid layout.
+- **Live streaming**: low-latency WebRTC/WHEP with automatic HLS fallback, per-tile fullscreen/refresh/context menu, "fit all on screen" grid layout. Signaling stays behind session auth while encrypted media travels directly over ICE/UDP.
 - **Recording & playback**: continuous or motion-triggered recording, per-camera retention (auto-enforced), multi-camera synchronized Timeline with continuous cross-gap playback, clip export/download (single or batch).
 - **Motion & tamper events**: ONVIF PullPoint or local OpenCV video analysis (per camera), real-time WebSocket toasts + tile flash, Events page with filters (camera/day/type), read/unread, delete.
 - **AI computer vision**: YOLO object detection, zone of interest, face recognition (enrollment + matching), VLM auto-captioning (external/CPU/GPU), and per-event tags showing exactly which pipeline(s) processed it plus their raw output.
@@ -101,4 +101,3 @@ OpenDVR builds on top of great open-source projects — most notably [MediaMTX](
 This project is licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 Celso Inacio.
 
 Third-party dependencies keep their own licenses (all permissive: MIT, Apache-2.0, BSD, ISC) — see [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) for the full list and attribution.
-

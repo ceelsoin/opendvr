@@ -118,6 +118,7 @@ camerasRouter.get("/:id/stream-status", async (req, res) => {
   res.json({
     ...status,
     hlsUrl: `/hls/${camera.id}/index.m3u8`,
+    webrtcUrl: `/webrtc/${camera.id}/whep`,
     relayUrl: camera.rtspCompatMode === "vlc-relay" ? getVlcRelayUrl(camera.id) : null,
   });
 });

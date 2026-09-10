@@ -6,7 +6,7 @@
 backend/                  Node.js + TypeScript + Express API
   src/
     index.ts              Entry point: migrations, HTTP+WS server, boot-time provisioning, reconciliation loop
-    app.ts                Express app: /api mount, /hls + /recordings proxies, /snapshots + /web static
+    app.ts                Express app: /api mount, /webrtc + /hls + /recordings proxies, /snapshots + /web static
     api/routes/            One router per resource (cameras, discovery, onvif, ptz, recordings, events, grids, settings, system)
     config/env.ts         All environment variable parsing, in one place
     db/                   better-sqlite3 client + migrations + one repository module per table

@@ -75,6 +75,7 @@ export interface CameraStreamStatus {
   readerCount: number;
   bytesReceived: number;
   hlsUrl: string;
+  webrtcUrl: string;
   relayUrl: string | null;
 }
 
@@ -214,4 +215,3 @@ export function useDiagnoseOnvif() {
     },
   });
 }
-

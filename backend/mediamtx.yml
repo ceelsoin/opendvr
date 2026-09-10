@@ -55,10 +55,14 @@ rtspAddress: :8554
 
 hls: yes
 hlsAddress: :8888
-hlsAllowOrigin: "*"
+hlsAllowOrigins: ["*"]
 
 webrtc: yes
 webrtcAddress: :8889
+# Static ICE/UDP listener used by low-latency browser playback. Docker
+# publishes this port; WEBRTC_ADDITIONAL_HOSTS tells clients which host/LAN
+# address maps to the container.
+webrtcLocalUDPAddress: :8189
 
 # Servidor de playback: permite baixar/servir trechos gravados via HTTP,
 # usado pela timeline do frontend (GET /get?path=...&start=...&duration=...).

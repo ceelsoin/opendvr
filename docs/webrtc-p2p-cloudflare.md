@@ -1,17 +1,15 @@
 # Evaluated option: publishing streams on the web without port forwarding (WebRTC + Cloudflare)
 
-> **Status: documented proposal/option, not implemented yet.** Nothing in
-> this document exists today in `docker-compose.yml`/`mediamtx.yml` — this
-> is a guide for when someone wants to expose the cameras outside the LAN
-> without configuring port forwarding on the router.
+> **Status: remote-access proposal, not implemented yet.** Local/LAN WebRTC
+> playback is implemented; this document covers the additional pieces needed
+> to expose it outside the LAN without router port forwarding.
 
 ## Problem
 
-Today ([Deployment](./deployment.md)) the app is only meant for LAN use:
-`docker-compose.yml` publishes `8554` (RTSP), `8889` (WebRTC, not used by
-the player yet) and `4000` (backend) on the host. Reaching this from
-outside home would require manual port forwarding on the router — which
-the user wants to avoid.
+The local/LAN player uses WebRTC through the backend's WHEP signaling
+proxy and MediaMTX's published `8189/udp` media port. Reaching that direct
+UDP path from outside home would still require port forwarding or the
+STUN/TURN architecture evaluated in this document.
 
 ## Why there's no "pure P2P" without any external service
 

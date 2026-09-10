@@ -13,14 +13,19 @@ This is the easiest way to get a fully working stack (backend + frontend + Media
 git clone <this-repo-url>
 cd ipcam-server
 
-# Optional: enable Discord/Telegram notifications (see docs/configuration.md)
-# cp .env.example .env   # if you create one; not required to run
+# Configure the host address WebRTC viewers use (and your JWT secret).
+cp .env.example .env
+# Edit WEBRTC_ADDITIONAL_HOSTS to this server's LAN IP/hostname.
 
 docker compose build
 docker compose up -d
 ```
 
 Then open **http://localhost:4000/web/** in your browser.
+
+When opening the UI from another LAN device, `WEBRTC_ADDITIONAL_HOSTS` must
+contain the server address that device uses. If it is wrong or UDP is blocked,
+the player automatically falls back to HLS instead of failing completely.
 
 - `docker compose logs -f backend` / `docker compose logs -f mediamtx` to follow logs.
 - `docker compose down` to stop (add `-v` to also drop the named volumes, i.e. wipe the database and recordings).
@@ -71,6 +76,7 @@ FFPROBE_PATH=ffprobe
 MEDIAMTX_API_URL=http://127.0.0.1:9997
 MEDIAMTX_RTSP_URL=rtsp://127.0.0.1:8554
 MEDIAMTX_HLS_URL=http://127.0.0.1:8888
+MEDIAMTX_WEBRTC_URL=http://127.0.0.1:8889
 MEDIAMTX_PLAYBACK_URL=http://127.0.0.1:9996
 
 VLC_PATH=cvlc
@@ -93,7 +99,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Open **http://localhost:5173**. Vite proxies `/api`, `/socket.io`, and `/hls` to the backend on port 4000 (see [Configuration](./configuration.md) for what's *not* proxied in this mode).
+Open **http://localhost:5173**. Vite proxies `/api`, `/socket.io`, `/webrtc`, and `/hls` to the backend on port 4000 (see [Configuration](./configuration.md) for what's *not* proxied in this mode).
 
 ## Adding your first camera
 

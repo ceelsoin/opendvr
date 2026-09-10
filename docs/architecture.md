@@ -12,13 +12,14 @@ flowchart LR
         API["Express API (/api/*)"]
         WS["Socket.IO (/socket.io)"]
         DB[("SQLite\nipcam.db")]
-        PROXY["HLS + Playback\nreverse proxy"]
+        PROXY["WHEP + HLS + Playback\nreverse proxy"]
         VLC["VLC relay processes\n(compat. bridge)"]
     end
 
     subgraph Media["MediaMTX"]
         MMTXAPI["Control API :9997\n(internal only)"]
         MMTXRTSP["RTSP :8554"]
+        MMTXWEBRTC["WebRTC/WHEP :8889\nICE/UDP :8189"]
         MMTXHLS["HLS :8888\n(internal only)"]
         MMTXPB["Playback API :9996\n(internal only)"]
         REC[("Recordings\n(fMP4 segments)")]
@@ -28,12 +29,14 @@ flowchart LR
 
     UI -- "HTTP (axios)" --> API
     UI -- "WebSocket" --> WS
-    UI -- "/hls/:id/index.m3u8" --> PROXY
+    UI -- "/webrtc/:id/whep\n(HLS fallback)" --> PROXY
     UI -- "/recordings/get" --> PROXY
     API --> DB
     API -- "Control API\n(register/patch paths)" --> MMTXAPI
     API -- "ONVIF SOAP\n(discovery, PTZ, events)" --> CAM
     PROXY -- proxies --> MMTXHLS
+    PROXY -- "WHEP signaling" --> MMTXWEBRTC
+    MMTXWEBRTC -- "encrypted ICE/UDP media" --> UI
     PROXY -- proxies --> MMTXPB
     MMTXRTSP -- "pulls RTSP" --> CAM
     MMTXRTSP -. "or via" .-> VLC
@@ -47,7 +50,7 @@ flowchart LR
 ### Backend (`backend/`)
 
 - **Entry point**: [backend/src/index.ts](../backend/src/index.ts) — runs DB migrations, starts the HTTP server + Socket.IO, re-provisions every stored camera on boot, and runs a 60s reconciliation loop (see below).
-- **App/router setup**: [backend/src/app.ts](../backend/src/app.ts) — mounts `/api`, the `/hls` and `/recordings` reverse proxies to MediaMTX, `/snapshots` static files, and (in production) the built frontend under `/web` with SPA fallback.
+- **App/router setup**: [backend/src/app.ts](../backend/src/app.ts) — mounts `/api`, the `/webrtc`, `/hls`, and `/recordings` reverse proxies to MediaMTX, `/snapshots` static files, and (in production) the built frontend under `/web` with SPA fallback.
 - **Database**: pure `better-sqlite3`, no ORM. Migrations are a plain array of SQL statements run on boot ([backend/src/db/client.ts](../backend/src/db/client.ts)), plus an idempotent `ALTER TABLE ADD COLUMN` step for additive schema changes (SQLite has no `ADD COLUMN IF NOT EXISTS`).
 - **ONVIF layer** (`backend/src/onvif/`):
   - `device.ts` — connect, list media profiles, resolve RTSP URIs. Uses the `node-onvif` package (see [Troubleshooting](./troubleshooting.md) for why, not the `onvif` package, for this part).
@@ -101,6 +104,6 @@ A second, longer-horizon timer tracks **prolonged** outages independently of the
 1. **Discover** (optional): frontend calls `POST /api/discovery` (WS-Discovery) or `POST /api/discovery/scan` (active TCP range scan) → list of ONVIF/RTSP devices on the LAN.
 2. **Probe** (ONVIF cameras only - direct source types below skip straight to step 3 with a pasted URL): frontend calls `POST /api/onvif/probe` with an ONVIF URL or host/credentials → backend connects via ONVIF and returns every media profile's resolved RTSP URI (main/sub stream candidates), without persisting anything. When editing an already-saved camera, `POST /api/cameras/:id/probe` does the same but falls back to that camera's already-stored credentials for any field not explicitly overridden, so re-probing doesn't require retyping the password.
 3. **Create**: frontend calls `POST /api/cameras` with the chosen streams (or a direct URL + `sourceType`) → camera row is created in SQLite (always succeeds) → `provisionCamera()` runs best-effort: for `onvif`/`rtsp`/`rtmp`/`hls`/`srt` it registers the MediaMTX path directly (credentials injected into the URL for onvif/rtsp, `rtspTransport: tcp`, `sourceOnDemand: false`); for `mjpeg-http`/`webpage` it registers the path in `publisher` mode and starts the matching ffmpeg/Chromium bridge, which then pushes video into that path itself. Camera's `status` reflects the outcome (`online`/`offline`).
-4. **Watch**: frontend renders `<video>` pointed at `/hls/<cameraId>/index.m3u8`, which the backend reverse-proxies to MediaMTX's HLS server (rewriting MediaMTX's cookie-check redirect to keep the `/hls` prefix).
+4. **Watch**: frontend first negotiates a low-latency WebRTC session through the backend's authenticated `/webrtc/<cameraId>/whep` proxy; encrypted media then flows directly from MediaMTX to the browser over ICE/UDP. If WebRTC negotiation, connectivity, or codec support fails, the player automatically falls back to `/hls/<cameraId>/index.m3u8`.
 5. **Record**: if `recordingMode` is `continuous`, the MediaMTX path was registered with `record: true` from the start. If `motion`, recording is toggled on/off reactively by `motionRecording.ts` in response to motion events (ONVIF or video-based), with a cooldown buffer.
 6. **Events**: if `motionRecording` (the boolean alert toggle) is enabled, `motionOrchestrator.ts` starts either the ONVIF PullPoint listener or the local video-based detector, per `motionDetectionSource`; each event is inserted into the `events` table, broadcast over WebSocket, and (if configured) sent to Discord/Telegram/webhook/email/push.
