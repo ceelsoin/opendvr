@@ -84,6 +84,7 @@
     "recordingBadge": "Recording",
     "motionRecordingBadge": "Motion recording",
     "fullscreenTitle": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
     "fullscreenFailedToast": "Could not enter fullscreen.",
     "refreshPlayer": "Refresh video",
     "moreOptions": "More options",

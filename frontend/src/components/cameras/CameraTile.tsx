@@ -18,6 +18,7 @@ import { useToastStore } from "../../store/toastStore";
 import { CameraFormDialog } from "./CameraFormDialog";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { LogModal } from "../ui/LogModal";
+import { useCameraFullscreen } from "./useCameraFullscreen";
 
 function extractErrorMessage(err: unknown, fallback: string): string {
   const data = axios.isAxiosError(err) ? (err.response?.data as { error?: string; details?: string } | undefined) : undefined;
@@ -71,7 +72,7 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
   // Bumped to force the live player below to fully unmount/remount, starting
   // a fresh WebRTC session (and resetting its automatic HLS fallback).
   const [reloadKey, setReloadKey] = useState(0);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { containerRef, isFullscreen, overlay, open: openFullscreen, close: closeFullscreen } = useCameraFullscreen();
 
   // Grid tiles load the lighter sub-stream (when the camera has one and the
   // Settings page's "prefer sub-stream in grid" toggle is on) for faster/
@@ -79,12 +80,6 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
   // fullscreen - see api/streamSettings.ts and media/provisioning.ts's
   // `provisionSubStreamPath` on the backend.
   const { data: streamSettings } = useStreamSettings();
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  useEffect(() => {
-    const handleFullscreenChange = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, []);
   // Must mirror media/provisioning.ts's `provisionSubStreamPath` eligibility
   // check exactly - it never registers a `_sub` path for vlc-relay cameras
   // (single-RTSP-session OEM cameras, see media/vlcRelay.ts), even if a
@@ -197,9 +192,7 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
 
   const handleFullscreen = () => {
     setContextMenuPos(null);
-    containerRef.current?.requestFullscreen().catch(() => {
-      addToast("error", t("cameras.fullscreenFailedToast"));
-    });
+    openFullscreen();
   };
 
   const handleRefreshPlayer = () => {
@@ -267,7 +260,7 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
   return (
     <div
       ref={containerRef}
-      className={`overflow-hidden rounded-lg border bg-neutral-900 transition-shadow ${fillHeight ? "flex h-full flex-col" : ""} ${
+      className={`overflow-hidden rounded-lg border bg-neutral-900 transition-shadow ${overlay ? "!fixed !inset-0 !z-[100] !flex !h-[100dvh] !w-screen !flex-col !rounded-none" : fillHeight ? "flex h-full flex-col" : ""} ${
         isPtzTarget
           ? "border-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.5)]"
           : isFlashing
@@ -276,9 +269,10 @@ export function CameraTile({ camera, fillHeight = false }: { camera: Camera; fil
       }`}
     >
       <div
-        className={`group relative bg-black text-neutral-600 ${fillHeight ? "min-h-0 flex-1" : "aspect-video"}`}
+        className={`group relative bg-black text-neutral-600 ${fillHeight || overlay ? "min-h-0 flex-1" : "aspect-video"}`}
         onContextMenu={handleOpenContextMenu}
       >
+        {overlay && <button type="button" onClick={closeFullscreen} aria-label={t("cameras.exitFullscreen", { defaultValue: "Close fullscreen" })} className="absolute right-3 top-3 z-10 rounded bg-black/70 px-3 py-2 text-xl text-white">×</button>}
         {showOffline ? (
           <div className="flex h-full w-full items-center justify-center text-sm">
             {!camera.enabled ? t("cameras.statusDisabledTitle") : t("cameras.statusOfflineTitle")}

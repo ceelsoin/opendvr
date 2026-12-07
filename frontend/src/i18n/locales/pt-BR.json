@@ -84,6 +84,7 @@
     "recordingBadge": "Gravando",
     "motionRecordingBadge": "Gravação por movimento",
     "fullscreenTitle": "Tela cheia",
+    "exitFullscreen": "Sair da tela cheia",
     "fullscreenFailedToast": "Não foi possível entrar em tela cheia.",
     "refreshPlayer": "Atualizar vídeo",
     "moreOptions": "Mais opções",

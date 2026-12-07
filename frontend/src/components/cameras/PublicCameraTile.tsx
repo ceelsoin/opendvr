@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LivePlayer } from "../player/LivePlayer";
-import { useToastStore } from "../../store/toastStore";
+import { useCameraFullscreen } from "./useCameraFullscreen";
 import type { PublicGridCamera } from "../../api/types";
 
 /**
@@ -15,28 +15,24 @@ import type { PublicGridCamera } from "../../api/types";
  */
 export function PublicCameraTile({ camera }: { camera: PublicGridCamera }) {
   const { t } = useTranslation();
-  const addToast = useToastStore((s) => s.addToast);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { containerRef, isFullscreen, overlay, open, close } = useCameraFullscreen();
   // Bumped to force a fresh WebRTC attempt (with automatic HLS fallback),
   // matching the authenticated camera tile's refresh action.
   const [reloadKey, setReloadKey] = useState(0);
 
   const handleRefreshPlayer = () => setReloadKey((k) => k + 1);
-  const handleFullscreen = () => {
-    containerRef.current?.requestFullscreen().catch(() => {
-      addToast("error", t("cameras.fullscreenFailedToast"));
-    });
-  };
+  const handleFullscreen = open;
 
   return (
     <div className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
-      <div ref={containerRef} className="group relative aspect-video bg-black">
+      <div ref={containerRef} className={`group relative aspect-video bg-black ${overlay ? "!fixed !inset-0 !z-[100] !h-[100dvh] !w-screen" : ""}`}>
+        {overlay && <button type="button" onClick={close} aria-label={t("cameras.exitFullscreen", { defaultValue: "Close fullscreen" })} className="absolute right-3 top-3 z-10 rounded bg-black/70 px-3 py-2 text-xl text-white">×</button>}
         <LivePlayer
           key={reloadKey}
-          pathName={camera.hasSubStream ? `${camera.id}_sub` : camera.id}
+          pathName={camera.hasSubStream && !isFullscreen ? `${camera.id}_sub` : camera.id}
           className="h-full w-full"
         />
-        <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="absolute bottom-2 right-2 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
           <button
             type="button"
             onClick={handleRefreshPlayer}
